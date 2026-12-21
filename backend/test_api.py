@@ -38,6 +38,14 @@ class ValuationAPITests(unittest.TestCase):
         response = self.client.get("/api/v1/cities")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Gurgaon", response.json()["cities"])
+        self.assertNotIn("Mumbai", response.json()["cities"])
+
+    def test_unknown_model_version_is_rejected(self):
+        response = self.client.post("/api/v1/valuate", json={
+            "city": "Gurgaon", "locality": "Sector 63", "sqft": 1200,
+            "bhk": 2, "model_version": "invalid",
+        })
+        self.assertEqual(response.status_code, 422)
 
     def test_locality_search(self):
         response = self.client.get(

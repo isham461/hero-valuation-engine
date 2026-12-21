@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
+import DecisionTools from './components/DecisionTools';
 import PresetsBar from './components/PresetsBar';
 import ValuationForm from './components/ValuationForm';
 import TriageBanner from './components/TriageBanner';
@@ -29,6 +30,9 @@ export default function App() {
   const [explanation, setExplanation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [resultInput, setResultInput] = useState(null);
+  const [explanationError, setExplanationError] = useState(false);
+  const requestId = useRef(0);
 
   // Check backend health
   useEffect(() => {
@@ -43,8 +47,12 @@ export default function App() {
   }, [activeModel]);
 
   const handleRunValuation = async (dataToSubmit = formData, model = activeModel) => {
+    const currentRequest = ++requestId.current;
     setLoading(true);
     setError(null);
+    setValuation(null);
+    setExplanation(null);
+    setExplanationError(false);
 
     const payload = {
       city: dataToSubmit.city,
@@ -59,18 +67,20 @@ export default function App() {
     };
 
     try {
-      const [valRes, expRes] = await Promise.all([
-        valuateProperty(payload),
-        explainProperty(payload),
-      ]);
-
+      const valRes = await valuateProperty(payload);
+      if (currentRequest !== requestId.current) return;
       setValuation(valRes);
-      setExplanation(expRes);
+      setResultInput(dataToSubmit);
+      try {
+        const expRes = await explainProperty(payload);
+        if (currentRequest === requestId.current) setExplanation(expRes);
+      } catch {
+        if (currentRequest === requestId.current) setExplanationError(true);
+      }
     } catch (err) {
-      console.error('Valuation error:', err);
-      setError(err.message || 'An error occurred during valuation.');
+      if (currentRequest === requestId.current) setError(err.message || 'Valuation failed.');
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
     }
   };
 
@@ -99,6 +109,7 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <section className="hero-panel"><div className="hero-copy"><span className="eyebrow">RESIDENTIAL PROPERTY INTELLIGENCE</span><h1>A clearer view of<br/><em>what a home is worth.</em></h1><p>Explore an indicative value, understand the drivers, and compare the evidence behind every estimate.</p><div className="hero-tags"><span>01 / Describe</span><span>02 / Understand</span><span>03 / Compare</span></div></div><div className="hero-visual" aria-hidden="true"><div className="building b-one"/><div className="building b-two"/><div className="building b-three"/><span className="visual-label">EVERY PROPERTY HAS A STORY.</span></div></section>
         {/* Presets Bar */}
         <PresetsBar
           onSelectPreset={handleSelectPreset}
@@ -139,27 +150,29 @@ export default function App() {
             <div className="bg-white border border-zinc-200/90 rounded-xl p-4 text-[11px] text-zinc-600 shadow-sm space-y-1.5">
               <div className="font-semibold text-zinc-800 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-zinc-700"></span>
-                <span>System Pipeline & Model Contract</span>
+                <span>About this estimate</span>
               </div>
               <p className="leading-relaxed text-zinc-500">
-                LightGBM Quantile Regression models [q10, q90] running on FastAPI (<code className="text-zinc-800 font-mono bg-zinc-100 px-1 py-0.5 rounded">localhost:8000</code>). Auto-accept rule enforces 40% interval threshold and 5+ micro-market sample density.
+                Estimates use historical 2023 asking prices, not completed sales. The range is an uncertainty guide. A human must review the property, legal title, and current market before a lending decision.
               </p>
             </div>
           </div>
 
           {/* Right Column: Decisions, Metrics, SHAP, Comparables (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
+            {resultInput && valuation && <div className="result-caption"><span>ESTIMATE FOR</span><strong>{resultInput.locality}, {resultInput.city}</strong><small>{resultInput.sqft.toLocaleString('en-IN')} sqft · {resultInput.bhk} BHK</small>{JSON.stringify(resultInput) !== JSON.stringify(formData) && <p>Inputs have changed. Run valuation to update this result.</p>}</div>}
             {/* 1. Triage Decision Banner */}
             <TriageBanner valuation={valuation} />
 
             {/* 2. Valuation Summary & LTV */}
-            <ValuationSummary valuation={valuation} formData={formData} />
+            <ValuationSummary valuation={valuation} formData={resultInput || formData} />
 
             {/* 3. SHAP Price Drivers Waterfall Chart */}
-            <ShapDriversChart explanation={explanation} loading={loading} />
+            <ShapDriversChart explanation={explanation} loading={loading} unavailable={explanationError} />
 
             {/* 4. 3 Nearest Comparables Grid */}
             <ComparablesGrid comparables={valuation?.comparables} />
+            <DecisionTools valuation={valuation} input={resultInput} />
           </div>
         </div>
       </main>

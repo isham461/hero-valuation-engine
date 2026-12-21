@@ -10,7 +10,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 
-export default function ShapDriversChart({ explanation, loading }) {
+export default function ShapDriversChart({ explanation, loading, unavailable }) {
   if (loading) {
     return (
       <div className="bg-white border border-zinc-200/90 rounded-xl p-6 shadow-sm flex flex-col items-center justify-center min-h-[260px]">
@@ -23,7 +23,7 @@ export default function ShapDriversChart({ explanation, loading }) {
   if (!explanation || !explanation.drivers) {
     return (
       <div className="bg-white border border-zinc-200/90 rounded-xl p-6 shadow-sm flex items-center justify-center min-h-[160px] text-xs text-zinc-400 font-mono">
-        Submit property specifications to calculate SHAP feature contributions.
+        {unavailable ? 'Price driver explanation is unavailable for this estimate.' : 'Submit property specifications to see model price drivers.'}
       </div>
     );
   }
@@ -127,7 +127,7 @@ export default function ShapDriversChart({ explanation, loading }) {
             Value Deduction (-₹)
           </span>
         </div>
-        <span className="font-mono text-[10px]">Tree-Explainer Additive</span>
+          <span className="font-mono text-[10px]">Approximate lakh attribution from log-price SHAP</span>
       </div>
     </div>
   );

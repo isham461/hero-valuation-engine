@@ -261,9 +261,14 @@ def predict_valuation(input_row_dict: dict, bundle: dict) -> dict:
         np.exp(bundle[name].predict(X)) for name in ("model_point", "model_low", "model_high")
     ]
     low, high = ordered_interval(point, raw_low, raw_high)
+    correction = bundle.get("calibration_log_correction", 0.0)
+    low, high = low * np.exp(-correction), high * np.exp(correction)
     pred_val = float(point[0])
-    clamped_low = round(float(np.minimum(low, pred_val * 0.93)[0]), 2)
-    clamped_high = round(float(np.maximum(high, pred_val * 1.07)[0]), 2)
+    if "calibration_log_correction" in bundle:
+        clamped_low, clamped_high = round(float(low[0]), 2), round(float(high[0]), 2)
+    else:
+        clamped_low = round(float(np.minimum(low, pred_val * 0.93)[0]), 2)
+        clamped_high = round(float(np.maximum(high, pred_val * 1.07)[0]), 2)
     context = resolve_context(row, lookup)
     sample_count = int(context.iloc[0]["locality_sample_count"])
     accepted = bool(auto_accept_mask(point, low, high, [sample_count])[0])

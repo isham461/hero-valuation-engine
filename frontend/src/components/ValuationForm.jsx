@@ -49,7 +49,7 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
           </label>
           <select
             value={formData.city}
-            onChange={(e) => onChange({ ...formData, city: e.target.value })}
+            onChange={(e) => onChange({ ...formData, city: e.target.value, locality: '', lat: null, lon: null })}
             className="w-full bg-white border border-zinc-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-zinc-900 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
           >
             {cities.map((city) => (
@@ -75,6 +75,7 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
             placeholder="e.g. DLF Phase 5"
             className="w-full bg-white border border-zinc-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
             required
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           />
           {showSuggestions && localitySuggestions.length > 0 && (
             <ul className="absolute z-30 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-zinc-200 rounded-lg shadow-xl divide-y divide-zinc-100 text-xs">
@@ -115,18 +116,18 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
         </div>
         <input
           type="range"
-          min="400"
-          max="6000"
+          min="300"
+          max="10000"
           step="25"
           value={formData.sqft}
           onChange={(e) => onChange({ ...formData, sqft: Number(e.target.value) })}
           className="w-full h-1.5 bg-zinc-200 rounded appearance-none cursor-pointer"
         />
         <div className="flex justify-between text-[10px] text-zinc-400 mt-1 font-mono">
-          <span>400</span>
+          <span>300</span>
           <span>1,500</span>
           <span>3,000</span>
-          <span>6,000 sqft</span>
+          <span>10,000 sqft</span>
         </div>
       </div>
 
@@ -149,7 +150,7 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
                     : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 hover:border-zinc-300'
                 }`}
               >
-                {bhk >= 6 ? '6+' : `${bhk}`}
+                {bhk}
               </button>
             );
           })}

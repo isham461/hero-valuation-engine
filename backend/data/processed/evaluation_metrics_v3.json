@@ -1,0 +1,38 @@
+{
+  "model_version": "ps1-v3-api-calibrated",
+  "nominal_coverage": 0.8,
+  "splits": {
+    "random": {
+      "fit_rows": 15516,
+      "calibration_rows": 3879,
+      "log_interval_correction": 0.03119102724708167,
+      "api_input_metrics": {
+        "n_test": 4849,
+        "mdape_pct": 12.26398348458827,
+        "within_10_pct": 42.751082697463396,
+        "within_20_pct": 68.19962878944112,
+        "auto_accept_pct": 16.250773355330995,
+        "auto_accept_count": 788,
+        "accepted_within_20_pct": 88.57868020304569,
+        "interval_coverage_pct": 80.18148071767375,
+        "median_relative_interval_width_pct": 56.36406349515906
+      }
+    },
+    "locality_heldout": {
+      "fit_rows": 15596,
+      "calibration_rows": 3899,
+      "log_interval_correction": 0.032820265734324394,
+      "api_input_metrics": {
+        "n_test": 4749,
+        "mdape_pct": 24.60181871021146,
+        "within_10_pct": 22.467887976416087,
+        "within_20_pct": 42.00884396715098,
+        "auto_accept_pct": 0.0,
+        "auto_accept_count": 0,
+        "accepted_within_20_pct": null,
+        "interval_coverage_pct": 59.27563697620551,
+        "median_relative_interval_width_pct": 60.79319152161927
+      }
+    }
+  }
+}

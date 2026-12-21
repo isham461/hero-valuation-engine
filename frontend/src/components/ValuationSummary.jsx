@@ -29,18 +29,7 @@ export default function ValuationSummary({ valuation, formData }) {
     (price * 1.10)
   );
 
-  // Critical Monotonic Guard: Ensure the interval strictly wraps the point estimate
-  // (P10 < Point < P90) and prevents upper bound from collapsing onto point estimate
-  if (rangeHigh <= price) {
-    rangeHigh = Math.round(Math.max(rangeHigh, price * 1.07) * 100) / 100;
-  }
-  if (rangeLow >= price) {
-    rangeLow = Math.round(Math.min(rangeLow, price * 0.93) * 100) / 100;
-  }
-
   const modelVersion = valuation.model_version || 'v1';
-  const nominalCoverage = valuation.nominal_interval_coverage ?? 0.80;
-
   const sqft = Number(formData.sqft) || 1000;
   const ppsqft = Math.round((price * 100000) / sqft);
   const lowPpsqft = Math.round((rangeLow * 100000) / sqft);
@@ -63,7 +52,7 @@ export default function ValuationSummary({ valuation, formData }) {
     <div className="bg-white border border-zinc-200/90 rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
         <h3 className="font-semibold text-zinc-900 text-sm tracking-tight">
-          Valuation & Underwriting Cap
+          Indicative property estimate
         </h3>
         <span className="text-[10px] font-mono text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
           Model: {modelVersion}
@@ -95,8 +84,8 @@ export default function ValuationSummary({ valuation, formData }) {
         {/* Quantile Range (P10 - P90) */}
         <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-4">
           <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Prediction Interval</span>
-            <span className="text-[10px] text-zinc-500 font-mono">P10 – P90</span>
+            <span>Model range</span>
+            <span className="text-[10px] text-zinc-500 font-mono">Model bounds</span>
           </div>
           <div className="flex items-baseline space-x-1">
             <span className="text-xl sm:text-2xl font-semibold text-zinc-900 font-mono tracking-tight">
@@ -118,7 +107,7 @@ export default function ValuationSummary({ valuation, formData }) {
         {/* Max Lending Cap (80% LTV) */}
         <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-4">
           <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Max Lending Base</span>
+            <span>Illustrative 80% of estimate</span>
             <span className="text-[10px] text-zinc-700 font-mono font-semibold">80% LTV</span>
           </div>
           <div className="flex items-baseline space-x-1.5">
@@ -128,7 +117,7 @@ export default function ValuationSummary({ valuation, formData }) {
             <span className="text-xs font-mono text-zinc-500">Lakhs</span>
           </div>
           <div className="text-xs text-zinc-500 mt-0.5">
-            Collateral Sanction Cap
+            Not a loan offer or sanction
           </div>
           <div className="mt-3 pt-2.5 border-t border-zinc-200/80 flex justify-between text-xs text-zinc-600">
             <span>Floor (75% Low):</span>
@@ -140,7 +129,7 @@ export default function ValuationSummary({ valuation, formData }) {
       {/* Uncertainty Bar */}
       <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-3.5 space-y-2">
         <div className="flex items-center justify-between text-xs text-zinc-600">
-          <span>Uncertainty Spread (Nominal Coverage: {(nominalCoverage * 100).toFixed(0)}%)</span>
+          <span>Model range spread · historical asking prices</span>
           <span className="font-mono text-zinc-700 text-xs font-medium">
             ±₹{((rangeHigh - rangeLow) / 2).toFixed(2)}L (
             {(((rangeHigh - rangeLow) / price) * 100).toFixed(1)}%)
@@ -156,9 +145,9 @@ export default function ValuationSummary({ valuation, formData }) {
         </div>
 
         <div className="flex justify-between items-center text-[10px] text-zinc-500 font-mono">
-          <span>P10 (Low): ₹{rangeLow.toFixed(1)}L</span>
+          <span>Low: ₹{rangeLow.toFixed(1)}L</span>
           <span className="text-zinc-900 font-semibold">Point Valuation: ₹{price.toFixed(2)}L</span>
-          <span>P90 (High): ₹{rangeHigh.toFixed(1)}L</span>
+          <span>High: ₹{rangeHigh.toFixed(1)}L</span>
         </div>
       </div>
     </div>

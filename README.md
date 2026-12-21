@@ -1,5 +1,43 @@
 # PS1 Valuation Engine
 
+## Dashboard and calibrated model update
+
+The dashboard includes model selection, historical comparables, an asking-price
+comparison, and a JSON valuation report download. Estimates use historical 2023
+listing asking prices and require current market and property review.
+
+V1 remains the default. The optional experimental v3 model trains on the six
+inputs normally supplied by the dashboard and reserves 20% of each training
+split for interval calibration. On the locked random test with minimal API
+inputs, v3 achieves 12.26% median absolute percentage error and 80.18% interval
+coverage, compared with v1's 13.22% and 71.85%. For unseen localities, v3 median
+error is 24.60% and coverage is 59.28%; it is not uniformly better than v1.
+See `backend/data/processed/evaluation_metrics_v3.json` for complete results.
+
+Reproduce v3 from the repository root with `python -m backend.train_v3` using
+the pinned environment below. The saved v3 bundle is included for inference.
+
+Run the backend from the repository root:
+
+```bash
+source .venv/bin/activate
+python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open `http://127.0.0.1:5173`; check readiness at
+`http://127.0.0.1:8000/health`. Keep both terminals running. For a hosted frontend,
+set `VITE_API_BASE` to the reachable backend URL and configure backend
+`CORS_ORIGINS` accordingly. Personal learning documents and local credentials
+are excluded by `.gitignore`.
+
 Hero Housing Fintech Challenge — Problem Statement 1. Runnable, offline ML core with locked benchmarks, point/quantile valuation, train-only locality enrichment, and three comparable listings. Powered by a high-throughput FastAPI backend and a modern React + Vite + Tailwind CSS underwriting dashboard built by a 2-member engineering team.
 
 ## Quick start

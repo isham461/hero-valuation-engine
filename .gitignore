@@ -7,4 +7,29 @@ node_modules/
 frontend/dist/
 .DS_Store
 .env
+.env.*
+!.env.example
+!.env.sample
+
+# Personal learning documents and local review notes
+/docs/
+/MODEL_AND_PRODUCT_REVIEW.md
+
+# Local credentials, agent settings, and editor state
+.aws/
+.codex/
+.agents/
+.idea/
+.vscode/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local logs, coverage, and test caches
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+coverage/
 

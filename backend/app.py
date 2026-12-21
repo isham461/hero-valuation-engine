@@ -76,23 +76,19 @@ async def lifespan(app: FastAPI):
         bundles["v2"] = joblib.load(v2_path)
         logger.info("Loaded Model Bundle v2: %s", bundles["v2"].get("model_version"))
 
+    v3_path = MODELS_DIR / "valuation_bundle_v3.pkl"
+    if v3_path.exists():
+        bundles["v3"] = joblib.load(v3_path)
+
     lookup_path = DATA_DIR / "localities_lookup.csv"
     if lookup_path.exists():
         df = pd.read_csv(lookup_path)
         cities = sorted(df["city"].unique().tolist())
-        # Add macro-city aliases for UI convenience
-        macro_cities = ["Mumbai", "Kolkata", "Gurgaon", "Hyderabad"]
-        for mc in macro_cities:
-            if mc not in cities:
-                cities.append(mc)
-        lookup_cache["cities"] = sorted(cities)
+        lookup_cache["cities"] = cities
 
         by_city: dict[str, list[str]] = {}
         for city, group in df.groupby("city"):
             by_city[city] = sorted(group["locality"].dropna().unique().tolist())
-        # Aggregate macro cities
-        by_city["Mumbai"] = sorted(df[df["city"].str.contains("Mumbai|Thane|Mira Road", case=False)]["locality"].dropna().unique().tolist())
-        by_city["Kolkata"] = sorted(df[df["city"].str.contains("Kolkata", case=False)]["locality"].dropna().unique().tolist())
         lookup_cache["localities_by_city"] = by_city
         lookup_cache["all_localities"] = sorted(df["locality"].dropna().unique().tolist())
         logger.info("Initialized localities lookup: %d localities across %d cities", len(df), len(by_city))
@@ -272,7 +268,7 @@ async def list_localities(
         # Match city case-insensitively
         matched_localities = []
         for c, locs in by_city.items():
-            if c.lower() == city.lower() or city.lower() in c.lower():
+            if c.lower() == city.lower():
                 matched_localities.extend(locs)
         localities = sorted(list(set(matched_localities)))
     else:
@@ -289,9 +285,8 @@ async def list_localities(
 async def valuate_property(request: ValuationRequest):
     """Predicts property valuation in Indian Lakhs with confidence intervals and 3 comparables."""
     version_key = (request.model_version or "v1").lower()
-    if version_key not in bundles:
-        # Fallback to v1 if requested version not loaded
-        version_key = "v1" if "v1" in bundles else list(bundles.keys())[0] if bundles else None
+    if version_key not in {"v1", "v2", "v3"}:
+        raise HTTPException(status_code=422, detail="model_version must be v1, v2 or v3")
 
     if not version_key or version_key not in bundles:
         raise HTTPException(
@@ -333,8 +328,8 @@ async def valuate_property(request: ValuationRequest):
 async def explain_property(request: ValuationRequest):
     """Calculates tree-based SHAP local explanation for the property input."""
     version_key = (request.model_version or "v1").lower()
-    if version_key not in bundles:
-        version_key = "v1" if "v1" in bundles else list(bundles.keys())[0] if bundles else None
+    if version_key not in {"v1", "v2", "v3"}:
+        raise HTTPException(status_code=422, detail="model_version must be v1, v2 or v3")
 
     if not version_key or version_key not in bundles:
         raise HTTPException(

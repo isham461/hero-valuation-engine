@@ -4,7 +4,7 @@ export const PRESETS = [
   {
     id: 'dlf-phase-5',
     title: 'Gurgaon (DLF Phase 5)',
-    tag: 'STP Auto-Accept',
+    tag: 'Example',
     isAutoAccept: true,
     data: {
       city: 'Gurgaon',
@@ -18,10 +18,10 @@ export const PRESETS = [
   {
     id: 'mumbai-andheri',
     title: 'Mumbai (Andheri West)',
-    tag: 'STP Auto-Accept',
+    tag: 'Example',
     isAutoAccept: true,
     data: {
-      city: 'Mumbai',
+      city: 'Mumbai Andheri-Dahisar',
       locality: 'Andheri West',
       sqft: 1000,
       bhk: 2,
@@ -32,7 +32,7 @@ export const PRESETS = [
   {
     id: 'hyderabad-gachibowli',
     title: 'Hyderabad (Gachibowli)',
-    tag: 'Manual Review',
+    tag: 'Example',
     isAutoAccept: false,
     data: {
       city: 'Hyderabad',
@@ -46,7 +46,7 @@ export const PRESETS = [
   {
     id: 'gurgaon-sector-63',
     title: 'Gurgaon (Sector 63)',
-    tag: 'Wide Spread',
+    tag: 'Example',
     isAutoAccept: false,
     data: {
       city: 'Gurgaon',
@@ -60,7 +60,7 @@ export const PRESETS = [
   {
     id: 'unseen-locality',
     title: 'Sohna Rural Belt',
-    tag: 'Sparse Locality',
+    tag: 'Unseen locality',
     isAutoAccept: false,
     data: {
       city: 'Gurgaon',
@@ -74,10 +74,10 @@ export const PRESETS = [
   {
     id: 'kolkata-salt-lake',
     title: 'Kolkata (Salt Lake)',
-    tag: 'Established Hub',
+    tag: 'Example',
     isAutoAccept: false,
     data: {
-      city: 'Kolkata',
+      city: 'Kolkata North',
       locality: 'Salt Lake',
       sqft: 1500,
       bhk: 3,

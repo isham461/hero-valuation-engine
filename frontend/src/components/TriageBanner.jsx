@@ -21,24 +21,23 @@ export default function TriageBanner({ valuation }) {
             <div>
               <div className="flex items-center space-x-2">
                 <span className="bg-emerald-100 text-emerald-800 text-[10px] font-mono font-medium px-2 py-0.5 rounded border border-emerald-300">
-                  STP Auto-Accept
+                  Model review threshold met
                 </span>
                 <span className="text-emerald-400 text-xs">·</span>
-                <span className="text-emerald-700 text-xs font-mono font-medium">Zero-Touch Approved</span>
+                <span className="text-emerald-700 text-xs font-mono font-medium">Estimate ready</span>
               </div>
               <h2 className="text-sm font-semibold text-emerald-950 mt-1">
-                Straight-Through Loan Underwriting Sanctioned
+                Estimate has local support
               </h2>
               <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
-                Uncertainty interval spread is <span className="font-mono font-semibold text-emerald-900">{spreadPct}%</span> (≤ 40% policy limit) with <span className="font-mono font-semibold text-emerald-900">{locality_sample_count}</span> verified records in this micro-market.
+                Interval spread is <span className="font-mono font-semibold text-emerald-900">{spreadPct}%</span> with <span className="font-mono font-semibold text-emerald-900">{locality_sample_count}</span> historical listings in this locality. Confirm the property and current market before use.
               </p>
             </div>
           </div>
 
           <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-0.5 border-t sm:border-t-0 border-emerald-200/80 pt-2 sm:pt-0">
             <span className="text-[10px] font-mono text-emerald-700 uppercase">Decision</span>
-            <span className="text-xs font-semibold text-emerald-800">Instant Sanction</span>
-            <span className="text-[10px] text-emerald-600 font-mono">87.2% precision</span>
+            <span className="text-xs font-semibold text-emerald-800">Human review</span>
           </div>
         </div>
       </div>
@@ -62,13 +61,13 @@ export default function TriageBanner({ valuation }) {
               <span className="text-amber-700 text-xs font-mono font-medium">Manual Appraisal</span>
             </div>
             <h2 className="text-sm font-semibold text-amber-950 mt-1">
-              Secondary Physical Inspection Required
+              Additional valuation review needed
             </h2>
             <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
               {isSparseLocality ? (
-                <>Only <strong className="text-amber-950 font-mono font-medium">{locality_sample_count}</strong> historical records found (&lt; 5 minimum threshold). Fallback to city medians requires field surveyor validation.</>
+                <>Only <strong className="text-amber-950 font-mono font-medium">{locality_sample_count}</strong> historical listings found in this locality. Check recent local evidence.</>
               ) : (
-                <>Prediction spread is <strong className="text-amber-950 font-mono font-medium">{spreadPct}%</strong> (&gt; 40% automated policy limit). Requires certified physical surveyor valuation.</>
+                <>Prediction spread is <strong className="text-amber-950 font-mono font-medium">{spreadPct}%</strong>. Check recent comparables and obtain an independent appraisal.</>
               )}
             </p>
           </div>
@@ -76,7 +75,7 @@ export default function TriageBanner({ valuation }) {
 
         <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-0.5 border-t sm:border-t-0 border-amber-200/80 pt-2 sm:pt-0">
           <span className="text-[10px] font-mono text-amber-700 uppercase">Action</span>
-          <span className="text-xs font-semibold text-amber-800">Dispatch Appraiser</span>
+          <span className="text-xs font-semibold text-amber-800">Request appraisal</span>
           <span className="text-[10px] text-amber-600 font-mono">{review_reason || 'wide_spread'}</span>
         </div>
       </div>
