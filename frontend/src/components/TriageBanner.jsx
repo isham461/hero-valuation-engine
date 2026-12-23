@@ -8,9 +8,7 @@ export default function TriageBanner({ valuation }) {
   const price = Number(valuation.price_lakhs ?? valuation.point_estimate ?? valuation.estimated_value ?? 0);
   const rangeLow = Number(valuation.range?.[0] ?? valuation.range_low_lakhs ?? valuation.low_val ?? (price * 0.90));
   const rangeHigh = Number(valuation.range?.[1] ?? valuation.range_high_lakhs ?? valuation.high_val ?? (price * 1.10));
-  const effectiveHigh = rangeHigh <= price ? Math.max(rangeHigh, price * 1.07) : rangeHigh;
-  const effectiveLow = rangeLow >= price ? Math.min(rangeLow, price * 0.93) : rangeLow;
-  const spreadPct = price > 0 ? (((effectiveHigh - effectiveLow) / price) * 100).toFixed(1) : 0;
+  const spreadPct = price > 0 ? (((rangeHigh - rangeLow) / price) * 100).toFixed(1) : 0;
 
   if (auto_accept) {
     return (

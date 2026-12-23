@@ -15,29 +15,10 @@ export async function fetchHealth() {
 }
 
 export async function fetchCities() {
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/cities`, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) throw new Error('Failed to load cities');
-    const data = await res.json();
-    return data.cities || [];
-  } catch (err) {
-    console.warn('Using fallback city list due to:', err.message);
-    return [
-      'Gurgaon',
-      'Mumbai',
-      'Hyderabad',
-      'Kolkata',
-      'Central Mumbai Suburbs',
-      'Mumbai Andheri-Dahisar',
-      'South Mumbai',
-      'Navi Mumbai',
-      'Thane',
-      'Kolkata South',
-      'Kolkata North',
-      'Kolkata East',
-      'Secunderabad'
-    ];
-  }
+  const res = await fetch(`${API_BASE}/api/v1/cities`, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error('Failed to load cities');
+  const data = await res.json();
+  return data.cities || [];
 }
 
 export async function fetchLocalities(city, query = '') {

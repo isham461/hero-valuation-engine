@@ -4,20 +4,23 @@ import { fetchCities, fetchLocalities } from '../services/api';
 
 export default function ValuationForm({ formData, onChange, onSubmit, loading }) {
   const [cities, setCities] = useState([]);
+  const [metadataError, setMetadataError] = useState('');
   const [localitySuggestions, setLocalitySuggestions] = useState([]);
   const [showCoords, setShowCoords] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
-    fetchCities().then(setCities);
+    fetchCities().then(setCities).catch(() => setMetadataError('City list unavailable. Check that the backend is running and refresh.'));
   }, []);
 
   useEffect(() => {
+    let active = true;
     if (formData.city && formData.locality && formData.locality.length >= 2) {
-      fetchLocalities(formData.city, formData.locality).then(setLocalitySuggestions);
+      fetchLocalities(formData.city, formData.locality).then(values => { if (active) setLocalitySuggestions(values); });
     } else {
       setLocalitySuggestions([]);
     }
+    return () => { active = false; };
   }, [formData.city, formData.locality]);
 
   const handleBhkChange = (bhk) => {
@@ -41,6 +44,7 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
         </span>
       </div>
 
+      {metadataError && <p role="alert" className="text-xs text-amber-800">{metadataError}</p>}
       {/* City & Locality */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
@@ -270,7 +274,7 @@ export default function ValuationForm({ formData, onChange, onSubmit, loading })
             <span>Calculating Valuation...</span>
           </>
         ) : (
-          <span>Run Valuation & Underwriting</span>
+          <span>Run property estimate</span>
         )}
       </button>
     </form>

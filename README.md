@@ -9,7 +9,7 @@ listing asking prices and require current market and property review.
 V1 remains the default. The optional experimental v3 model trains on the six
 inputs normally supplied by the dashboard and reserves 20% of each training
 split for interval calibration. On the locked random test with minimal API
-inputs, v3 achieves 12.26% median absolute percentage error and 80.18% interval
+inputs, the original training report records v3 at 12.26% median absolute percentage error and 80.18% interval
 coverage, compared with v1's 13.22% and 71.85%. For unseen localities, v3 median
 error is 24.60% and coverage is 59.28%; it is not uniformly better than v1.
 See `backend/data/processed/evaluation_metrics_v3.json` for complete results.
@@ -184,7 +184,11 @@ The production bundle contains the random-trained `model_point`, `model_low`, `m
 
 SHAP explanations apply in **log-price space**; feature contributions must not be presented as additive lakhs. Training/tests verify that the SHAP base value plus contributions equals the model's log prediction.
 
-## Verified evaluation
+## Original full-context benchmark
+
+These frozen training results use listing coordinates/proxies and raw ordered
+quantile intervals. They are distinct from the six-input dashboard evaluation
+below, which applies the current displayed interval and rounding rules.
 
 | Split | Model | MdAPE % | Within ±10% | Within ±20% | Auto-Accept |
 |---|---|---:|---:|---:|---:|
@@ -197,9 +201,40 @@ SHAP explanations apply in **log-price space**; feature contributions must not b
 
 MdAPE = median(abs(actual−prediction)/actual)×100. The locality baseline multiplies training locality median sqft rate by area, falling back to training city/global rates. Ridge uses the same features with StandardScaler and log-price targets. Baseline intervals use training-only 5-fold out-of-fold log residual quantiles.
 
-Auto-accept is a transparent demonstration policy: `(high-low)/point <= 0.40` **and** at least five training listings in the exact city/locality. It never looks at the true test price. Unseen localities always require review; broad baseline intervals yield zero auto-accept. This is not a lending approval rule. Random LightGBM accepts 1,252/4,849 rows; 87.22% of accepted predictions fall within ±20%, so even accepted results can be wrong.
+Auto-accept is a transparent demonstration policy: `(high-low)/point <= 0.40` **and** at least five training listings in the exact city/locality. It never looks at the true test price. Unseen localities always require review; broad baseline intervals yield zero auto-accept. This is not a lending approval rule. In that original full-context benchmark, LightGBM accepts 1,252/4,849 rows; 87.22% of accepted predictions fall within ±20%, so even accepted results can be wrong.
 
 The primary benchmark uses available listing coordinates/proxies. A minimal API request instead fills them from the training lookup: random-split MdAPE is **13.22%**, within ±20% is **65.81%**. Both paths and per-city breakdowns are saved in `evaluation_metrics.json`. Random LightGBM interval coverage is **74.37%**, below the nominal 80%; do not advertise calibrated coverage. Do not tune parameters or thresholds against these locked test sets; use a separate training-only validation/calibration split for future improvements.
+
+## Current dashboard serving evaluation
+
+Run `python -m backend.evaluate_serving` to reproduce
+`backend/data/processed/serving_metrics.json` with the shipped model bundles.
+This uses the six dashboard inputs and the same rounded bounds as serving,
+on 4,849 random-test listings. It does not retrain or tune on the test set.
+
+| Model | MdAPE | Within ±20% | Interval coverage | Pass review rule | Within ±20% among passing cases |
+|---|---:|---:|---:|---:|---:|
+| v1 (default) | 13.22% | 65.81% | 72.55% | 24.33% | 82.20% |
+| v2 (experimental) | 11.98% | 69.25% | 69.79% | 43.37% | 81.88% |
+| v3 (calibrated) | 12.26% | 68.20% | 80.20% | 16.25% | 88.58% |
+
+These are historical asking-price diagnostics, not current sale-price accuracy.
+The original unseen-locality tests remain in the training reports. Wider v3
+intervals achieve better random-holdout coverage while fewer cases pass the rule.
+No new weights were trained for the serving corrections.
+
+The API now rejects known city/locality mismatches, unsupported cities and
+ambiguous metro aliases. It resolves only exact or punctuation/spacing variants,
+not fuzzy guesses. An unknown locality within one supported city retains zero
+local training support and requires review. Both prediction and explanation use
+the same validation. `resolved_city`, `resolved_locality`, `data_vintage`, and
+`price_basis` identify the returned estimate. The legacy routing helper now uses
+the same model and interval code as the API, including v3.
+
+The UI labels `auto_accept` as **Model review threshold met** and always retains
+human review. That legacy field is a demonstration rule, not an approval.
+The former illustrative lending card has been replaced with local training
+support. The application does not calculate loan eligibility or regulatory caps.
 
 ## Implemented FastAPI backend
 
@@ -240,7 +275,7 @@ Response keys:
 - `locality_sample_count`, `location_source`, `infrastructure_source` indicate support/fallback and that landmarks are proxies.
 - `comparables`: up to three objects containing `row_id`, `city`, `locality`, `sqft`, `bhk`, `floor`, `age_years`, `lat`, `lon`, `price_lakhs`, `price_per_sqft` (INR/sqft), `distance_km`, and `feature_distance`.
 
-The underwriting dashboard displays the nominal confidence range, review triage reasons, and comparable asking prices, ensuring `auto_accept` functions as a collateral appraisal check rather than full credit sanctioning.
+The dashboard displays model bounds, review reasons and historical comparable asking prices. Nominal interval coverage is a modeling target, not an individual confidence score.
 
 ## Running and testing the API
 

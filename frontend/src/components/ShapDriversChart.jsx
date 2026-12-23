@@ -66,14 +66,14 @@ export default function ShapDriversChart({ explanation, loading, unavailable }) 
           SHAP Price Drivers
         </h3>
         <span className="text-[10px] text-zinc-500 font-mono">
-          Baseline ₹{base_market_lakhs.toFixed(1)}L ➔ ₹{predicted_price_lakhs.toFixed(1)}L
+          Model baseline ₹{base_market_lakhs.toFixed(1)}L ➔ ₹{predicted_price_lakhs.toFixed(1)}L
         </span>
       </div>
 
       {/* Narrative Summary */}
       <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-3 text-xs leading-relaxed text-zinc-700">
         <span className="text-zinc-500 font-semibold uppercase text-[10px] tracking-wider block mb-0.5">
-          Underwriting Narrative
+          Model explanation
         </span>
         {narrative_summary}
       </div>
@@ -116,7 +116,7 @@ export default function ShapDriversChart({ explanation, loading, unavailable }) 
         </ResponsiveContainer>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-zinc-500 border-t border-zinc-100 pt-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-zinc-500 border-t border-zinc-100 pt-2.5">
         <div className="flex items-center space-x-3">
           <span className="flex items-center gap-1.5 text-zinc-700 font-medium">
             <span className="w-2 h-2 rounded-sm bg-emerald-600 inline-block"></span>
@@ -127,7 +127,7 @@ export default function ShapDriversChart({ explanation, loading, unavailable }) 
             Value Deduction (-₹)
           </span>
         </div>
-          <span className="font-mono text-[10px]">Approximate lakh attribution from log-price SHAP</span>
+          <span className="font-mono text-[10px]">Top {chartData.length} drivers · Approximate lakh attribution from log-price SHAP</span>
       </div>
     </div>
   );

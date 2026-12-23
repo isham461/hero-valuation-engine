@@ -164,7 +164,7 @@ export default function App() {
             {/* 1. Triage Decision Banner */}
             <TriageBanner valuation={valuation} />
 
-            {/* 2. Valuation Summary & LTV */}
+            {/* 2. Valuation Summary & Evidence */}
             <ValuationSummary valuation={valuation} formData={resultInput || formData} />
 
             {/* 3. SHAP Price Drivers Waterfall Chart */}
@@ -172,7 +172,7 @@ export default function App() {
 
             {/* 4. 3 Nearest Comparables Grid */}
             <ComparablesGrid comparables={valuation?.comparables} />
-            <DecisionTools valuation={valuation} input={resultInput} />
+            <DecisionTools key={`${JSON.stringify(resultInput)}:${valuation?.model_version}`} valuation={valuation} input={resultInput} />
           </div>
         </div>
       </main>
@@ -180,7 +180,7 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-zinc-200 bg-white py-6 text-center text-xs text-zinc-500 mt-16">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px]">
-          <span>Hero Housing Finance · PS1 Automated Underwriting Engine</span>
+          <span>PS1 Property Valuation Prototype · Historical asking-price estimates</span>
           <span>Hero Housing Fintech Challenge · 2-Member Team Deliverable</span>
           <span>Dataset License: CDLA-Sharing-1.0</span>
         </div>

@@ -4,7 +4,7 @@ Changes from v1:
   2. Added log_sqft — handles extreme sqft flattening (7000→9000 sqft had <1% price increase)
   3. Replaced is_high_floor with log_sqft_per_bhk — better interaction for trees
   4. Added locality_median_ppsqft — locality pricing context for unknown/sparse localities
-  5. Smart city/locality resolver to handle macro-cities and typos (Mumbai, Kolkata, Sector-63)
+  5. Validated city/locality resolver for unambiguous aliases and formatting variants
 """
 from __future__ import annotations
 
@@ -26,87 +26,11 @@ EARTH_RADIUS_KM = 6371.0088
 AUTO_ACCEPT_MAX_RELATIVE_WIDTH = 0.40
 AUTO_ACCEPT_MIN_LOCALITY_SAMPLES = 5
 
-CITY_ALIASES: dict[str, list[str]] = {
-    "mumbai": [
-        "mumbai andheri-dahisar", "central mumbai suburbs", "mumbai harbour",
-        "south mumbai", "mumbai south west", "mumbai beyond thane",
-        "navi mumbai", "thane", "mira road and beyond",
-    ],
-    "bombay": [
-        "mumbai andheri-dahisar", "central mumbai suburbs", "mumbai harbour",
-        "south mumbai", "mumbai south west", "mumbai beyond thane",
-        "navi mumbai", "thane", "mira road and beyond",
-    ],
-    "kolkata": [
-        "kolkata south", "kolkata north", "kolkata east",
-        "kolkata central", "kolkata west",
-    ],
-    "calcutta": [
-        "kolkata south", "kolkata north", "kolkata east",
-        "kolkata central", "kolkata west",
-    ],
-    "gurugram": ["gurgaon"],
-    "delhi ncr": ["gurgaon"],
-    "delhi": ["gurgaon"],
-    "secunderabad": ["secunderabad", "hyderabad"],
-    "hyderabad": ["hyderabad", "secunderabad"],
-}
-
-
-def clean_key(text: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9\s]", " ", str(text).lower()).strip()
-
-
-def resolve_input_location(city: str, locality: str, lookup_df: pd.DataFrame) -> tuple[str, str]:
-    city_str = str(city).strip() if city is not None else ""
-    loc_str = str(locality).strip() if locality is not None else ""
-    if not city_str:
-        return city_str, loc_str
-
-    ck = normalize_key(pd.Series([city_str])).iloc[0]
-    lk = normalize_key(pd.Series([loc_str])).iloc[0]
-
-    exact = lookup_df[(lookup_df["city_key"] == ck) & (lookup_df["locality_key"] == lk)]
-    if not exact.empty:
-        return exact.iloc[0]["city"], exact.iloc[0]["locality"]
-
-    candidate_cities = CITY_ALIASES.get(ck, [ck] if ck in set(lookup_df["city_key"]) else [])
-    if not candidate_cities:
-        matched = [c for c in lookup_df["city_key"].unique() if ck in c or c in ck]
-        candidate_cities = matched if matched else []
-
-    if not candidate_cities:
-        return city_str, loc_str
-
-    subset = lookup_df[lookup_df["city_key"].isin(candidate_cities)]
-    if subset.empty:
-        return city_str, loc_str
-
-    lk_clean = clean_key(loc_str)
-    for _, row in subset.iterrows():
-        if lk_clean == clean_key(row["locality_key"]):
-            return row["city"], row["locality"]
-
-    lk_words = set(lk_clean.split())
-    if lk_words:
-        best_match = None
-        best_score = 0.0
-        for _, row in subset.iterrows():
-            row_words = set(clean_key(row["locality_key"]).split())
-            if not row_words:
-                continue
-            intersection = lk_words & row_words
-            score = len(intersection) / max(len(lk_words), len(row_words))
-            if score > best_score and score >= 0.6:
-                best_score = score
-                best_match = (row["city"], row["locality"])
-        if best_match:
-            return best_match
-
-    if ck in CITY_ALIASES or candidate_cities != [ck]:
-        return subset.iloc[0]["city"], loc_str
-
-    return city_str, loc_str
+# Share validation across prediction and explanation for every model version.
+try:
+    from backend.features import CITY_ALIASES, clean_key, resolve_input_location, served_interval
+except ImportError:
+    from features import CITY_ALIASES, clean_key, resolve_input_location, served_interval
 
 
 def normalize_key(values: pd.Series) -> pd.Series:
@@ -280,13 +204,12 @@ def predict_valuation(input_row_dict: dict, bundle: dict) -> dict:
     point, raw_low, raw_high = [
         np.exp(bundle[name].predict(X)) for name in ("model_point", "model_low", "model_high")
     ]
-    low, high = ordered_interval(point, raw_low, raw_high)
+    low, high = served_interval(point, raw_low, raw_high, bundle)
     pred_val = float(point[0])
-    clamped_low = round(float(np.minimum(low, pred_val * 0.93)[0]), 2)
-    clamped_high = round(float(np.maximum(high, pred_val * 1.07)[0]), 2)
+    clamped_low, clamped_high = float(low[0]), float(high[0])
     context = resolve_context(row, lookup)
     sample_count = int(context.iloc[0]["locality_sample_count"])
-    accepted = bool(auto_accept_mask(point, low, high, [sample_count])[0])
+    accepted = bool(auto_accept_mask([round(pred_val, 2)], [clamped_low], [clamped_high], [sample_count])[0])
     return {
         "model_version": bundle["model_version"], "currency": "INR", "unit": "lakh",
         "price_lakhs": round(pred_val, 2),
@@ -301,6 +224,8 @@ def predict_valuation(input_row_dict: dict, bundle: dict) -> dict:
             "insufficient_locality_support" if sample_count < AUTO_ACCEPT_MIN_LOCALITY_SAMPLES else "wide_prediction_interval"
         ),
         "locality_sample_count": sample_count,
+        "resolved_city": resolved_city, "resolved_locality": resolved_locality,
+        "data_vintage": "2023", "price_basis": "historical_asking_prices",
         "location_source": "provided_or_training_lookup" if sample_count else "provided_or_city_fallback",
         "infrastructure_source": "99acres_landmark_proxies_not_measured_osm",
         "comparables": get_3_comparables(resolved_input, X, bundle),

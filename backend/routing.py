@@ -67,11 +67,10 @@ def get_default_bundle(model_version: str = "v1") -> dict:
     if version_key in _cached_bundles:
         return _cached_bundles[version_key]
 
-    bundle_filename = "valuation_bundle_v2.pkl" if version_key == "v2" else "valuation_bundle.pkl"
-    bundle_path = MODELS_DIR / bundle_filename
-    if not bundle_path.exists():
-        # Fallback to v1 if v2 does not exist
-        bundle_path = MODELS_DIR / "valuation_bundle.pkl"
+    filenames = {"v1": "valuation_bundle.pkl", "v2": "valuation_bundle_v2.pkl", "v3": "valuation_bundle_v3.pkl"}
+    if version_key not in filenames:
+        raise ValueError("model_version must be v1, v2 or v3")
+    bundle_path = MODELS_DIR / filenames[version_key]
 
     if bundle_path.exists():
         _cached_bundles[version_key] = joblib.load(bundle_path)
@@ -93,63 +92,8 @@ def explain_and_route(
     if bundle is None:
         bundle = get_default_bundle(version_key)
 
-    feat_mod = f_v2 if (version_key == "v2" and f_v2 is not None) else f_v1
-    lookup = bundle["localities_lookup"]
-
-    resolved_input = dict(input_data)
-    city = resolved_input.get("city", "")
-    locality = resolved_input.get("locality", "")
-    resolved_city, resolved_locality = feat_mod.resolve_input_location(city, locality, lookup)
-    resolved_input["city"] = resolved_city
-    resolved_input["locality"] = resolved_locality
-
-    row = pd.DataFrame([resolved_input])
-    city_key = feat_mod.normalize_key(row["city"]).iloc[0]
-    if city_key not in set(lookup["city_key"]):
-        raise ValueError("Unsupported city; use one of the cities in localities_lookup.csv")
-
-    X = feat_mod.build_features(row, lookup)
-    raw_pred, raw_low, raw_high = [
-        float(np.exp(bundle[name].predict(X))[0])
-        for name in ("model_point", "model_low", "model_high")
-    ]
-
-    # Monotonic clamping: upper bound strictly greater than point estimate
-    low_val, high_val = clamp_interval(raw_pred, raw_low, raw_high)
-
-    context = feat_mod.resolve_context(row, lookup)
-    locality_sample_count = int(context.iloc[0]["locality_sample_count"])
-
-    # Underwriting policy: ≤ 40% spread and ≥ 5 local samples
-    spread_ratio = (high_val - low_val) / raw_pred
-    auto_accept = (spread_ratio <= 0.40) and (locality_sample_count >= 5)
-    review_reason = None if auto_accept else (
-        "insufficient_locality_support" if locality_sample_count < 5 else "wide_prediction_interval"
-    )
-
-    comparables = feat_mod.get_3_comparables(resolved_input, X, bundle)
-
-    # Return response payload with [low_val, high_val] array assigned
-    return {
-        "model_version": bundle.get("model_version", version_key),
-        "currency": "INR",
-        "unit": "lakh",
-        "price_lakhs": round(raw_pred, 2),
-        "point_estimate": round(raw_pred, 2),
-        "estimated_value": round(raw_pred, 2),
-        "pred_val": round(raw_pred, 2),
-        "range_low_lakhs": low_val,
-        "range_high_lakhs": high_val,
-        "low_val": low_val,
-        "high_val": high_val,
-        "range": [low_val, high_val],
-        "prediction_interval": [low_val, high_val],
-        "nominal_interval_coverage": 0.80 if version_key == "v1" else 0.84,
-        "auto_accept": auto_accept,
-        "review_reason": review_reason,
-        "locality_sample_count": locality_sample_count,
-        "location_source": "provided_or_training_lookup" if locality_sample_count else "provided_or_city_fallback",
-        "infrastructure_source": "99acres_landmark_proxies_not_measured_osm",
-        "comparables": comparables,
-    }
-
+    if version_key not in {"v1", "v2", "v3"}:
+        raise ValueError("model_version must be v1, v2 or v3")
+    feat_mod = f_v2 if "log_sqft" in bundle["feature_cols"] else f_v1
+    result = feat_mod.predict_valuation(input_data, bundle)
+    return {**result, "pred_val": result["price_lakhs"]}

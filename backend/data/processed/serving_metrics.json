@@ -1,0 +1,67 @@
+{
+  "protocol": "random_holdout_six_dashboard_inputs_served_rounded_bounds",
+  "data_vintage": "2023",
+  "target": "asking_price_lakhs",
+  "inputs": [
+    "city",
+    "locality",
+    "sqft",
+    "bhk",
+    "floor",
+    "age_years"
+  ],
+  "test_rows": 4849,
+  "test_sha256": "a34e1e925a3fe40d17b90fa389bd4fc6a72ab740aadce09e5bc4f010b9374f37",
+  "limitations": [
+    "Historical asking prices, not current transactions",
+    "Random holdout only; locality-heldout results remain in training reports",
+    "Batch feature evaluation excludes request validation and comparables"
+  ],
+  "models": {
+    "v1": {
+      "model_version": "ps1-v1-d16560dd89f1",
+      "bundle_sha256": "81ec1bf47e702d8255bbf0d7db07444ee63503f0d4f77204f092ccc3ba973549",
+      "n_test": 4849,
+      "mdape_pct": 13.215000000000005,
+      "within_10_pct": 40.5650649618478,
+      "within_20_pct": 65.80738296555991,
+      "auto_accept_pct": 24.33491441534337,
+      "auto_accept_count": 1180,
+      "accepted_within_20_pct": 82.20338983050848,
+      "interval_coverage_pct": 72.55104145184575,
+      "median_relative_interval_width_pct": 50.05298013245032,
+      "gt_50pct_error_count": 287,
+      "gt_100pct_error_count": 32
+    },
+    "v2": {
+      "model_version": "ps1-v2-d16560dd89f1",
+      "bundle_sha256": "b18994f36fbf50c5badf379a549beac32f40eb4ca27eee725d4f50d12351c264",
+      "n_test": 4849,
+      "mdape_pct": 11.975609756097565,
+      "within_10_pct": 43.76160032996494,
+      "within_20_pct": 69.2513920395958,
+      "auto_accept_pct": 43.36976696226026,
+      "auto_accept_count": 2103,
+      "accepted_within_20_pct": 81.8830242510699,
+      "interval_coverage_pct": 69.7875850690864,
+      "median_relative_interval_width_pct": 41.115272575946726,
+      "gt_50pct_error_count": 257,
+      "gt_100pct_error_count": 31
+    },
+    "v3": {
+      "model_version": "ps1-v3-api-calibrated",
+      "bundle_sha256": "57fc4fb1c4a63d295e75e49695388825b6d61a96f0c569dd1fe1cc8fb47d9a39",
+      "n_test": 4849,
+      "mdape_pct": 12.260869565217392,
+      "within_10_pct": 42.73045988863684,
+      "within_20_pct": 68.19962878944112,
+      "auto_accept_pct": 16.250773355330995,
+      "auto_accept_count": 788,
+      "accepted_within_20_pct": 88.57868020304569,
+      "interval_coverage_pct": 80.20210352650031,
+      "median_relative_interval_width_pct": 56.365238390497005,
+      "gt_50pct_error_count": 253,
+      "gt_100pct_error_count": 25
+    }
+  }
+}

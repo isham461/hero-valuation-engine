@@ -5,7 +5,14 @@ export default function DecisionTools({ valuation, input }) {
   if (!valuation) return null;
   const delta = asking > 0 ? (Number(asking) / valuation.price_lakhs - 1) * 100 : null;
   function download() {
-    const report = { generated_at: new Date().toISOString(), data_vintage: '2023 listing asking prices', input, valuation };
+    const report = {
+      generated_at: new Date().toISOString(),
+      data_vintage: '2023 listing asking prices',
+      input,
+      valuation,
+      asking_price_lakhs: delta !== null ? Number(asking) : null,
+      asking_vs_estimate_pct: delta !== null ? Number(delta.toFixed(1)) : null,
+    };
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:'application/json'}));
     const a = document.createElement('a'); a.href=url; a.download='property-valuation.json'; a.click(); URL.revokeObjectURL(url);
   }

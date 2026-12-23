@@ -8,12 +8,12 @@ export default function ComparablesGrid({ comparables }) {
 
   return (
     <div className="bg-white border border-zinc-200/90 rounded-xl p-5 sm:p-6 shadow-sm space-y-4">
-      <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 pb-3">
         <h3 className="font-semibold text-zinc-900 text-sm tracking-tight">
-          3 Nearest Comparable Listings
+          {comparables.length} Historical Comparable Listings
         </h3>
         <span className="text-[10px] font-mono text-zinc-500">
-          Ranked by kNN Feature Similarity
+          Similarity and approximate location
         </span>
       </div>
 
@@ -30,7 +30,7 @@ export default function ComparablesGrid({ comparables }) {
                     Comparable #{idx + 1}
                   </span>
                   <span className="text-[10px] font-mono text-zinc-700 bg-white border border-zinc-200 px-2 py-0.5 rounded">
-                    {comp.distance_km === 0 ? 'Centroid' : `${comp.distance_km} km`}
+                    {`~${comp.distance_km} km proxy`}
                   </span>
                 </div>
 
@@ -43,7 +43,7 @@ export default function ComparablesGrid({ comparables }) {
 
                 {/* Price & Rate */}
                 <div className="bg-white rounded-md p-2.5 mb-3 border border-zinc-200/90 shadow-2xs">
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex flex-col gap-1">
                     <span className="text-base font-semibold text-zinc-900 font-mono">
                       ₹{comp.price_lakhs.toFixed(2)} <span className="text-xs font-normal text-zinc-500">L</span>
                     </span>
@@ -76,7 +76,7 @@ export default function ComparablesGrid({ comparables }) {
 
               {/* Distance metric */}
               <div className="mt-3.5 pt-2 border-t border-zinc-200/80 flex items-center justify-between text-[10px] text-zinc-500 font-mono">
-                <span>Distance Vector:</span>
+                <span>Feature distance:</span>
                 <span className="text-zinc-800 font-medium">{comp.feature_distance}</span>
               </div>
             </div>

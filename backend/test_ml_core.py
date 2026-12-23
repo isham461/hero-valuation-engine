@@ -155,6 +155,21 @@ class FeatureTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 f.build_features(pd.DataFrame([self.row]), lookup)
 
+    def test_location_resolution_does_not_guess(self):
+        from backend import features_v2
+        for engine in (f, features_v2):
+            self.assertEqual(engine.resolve_input_location('PUNE', 'Alpha-Park', self.lookup), ('Pune', 'Alpha Park'))
+            self.assertEqual(engine.resolve_input_location('Pune', 'Alpha Park Extension', self.lookup), ('Pune', 'Alpha Park Extension'))
+            with self.assertRaisesRegex(ValueError, 'Mumbai'):
+                engine.resolve_input_location('Pune', 'Gamma', self.lookup)
+            with self.assertRaisesRegex(ValueError, 'Unsupported city'):
+                engine.resolve_input_location('Greater Pune', 'Alpha Park', self.lookup)
+        macro = self.lookup.copy()
+        macro.loc[macro.city.eq('Pune'), ['city', 'city_key']] = ['Mumbai Harbour', 'mumbai harbour']
+        macro.loc[macro.city.eq('Mumbai'), ['city', 'city_key']] = ['South Mumbai', 'south mumbai']
+        with self.assertRaisesRegex(ValueError, 'exact city/region'):
+            f.resolve_input_location('Mumbai', 'Unseen', macro)
+
     def test_intervals_support_and_haversine(self):
         low, high = f.ordered_interval(np.array([100, 100, 100]), [120, 50, 120], [80, 80, 150])
         np.testing.assert_equal(low, [80, 50, 100])
@@ -183,6 +198,13 @@ class FeatureTests(unittest.TestCase):
         self.assertFalse(f.predict_valuation(dict(self.row, locality='Unseen'), bundle)['auto_accept'])
         with self.assertRaises(ValueError):
             f.predict_valuation(dict(self.row, city='Unsupported'), bundle)
+        # A raw 39% interval grows to 46% after the minimum lower margin.
+        # Review must follow the interval the user actually receives.
+        for name, price in [('model_low', 100), ('model_high', 139)]:
+            bundle[name] = DummyRegressor(strategy='constant', constant=np.log(price)).fit(X, np.zeros(len(X)))
+        widened = f.predict_valuation(self.row, bundle)
+        self.assertEqual(widened['range'], [93, 139])
+        self.assertFalse(widened['auto_accept'])
 
 
 class ArtifactTests(unittest.TestCase):

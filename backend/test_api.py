@@ -34,6 +34,34 @@ class ValuationAPITests(unittest.TestCase):
         self.assertEqual(response.json()["status"], "healthy")
         self.assertIn("v1", response.json()["models_loaded"])
 
+    def test_city_locality_mismatch_rejected_for_all_models_and_routes(self):
+        for model in ("v1", "v2", "v3"):
+            for route in ("valuate", "explain"):
+                with self.subTest(model=model, route=route):
+                    response = self.client.post(f"/api/v1/{route}", json={
+                        "city": "Mumbai Harbour", "locality": "DLF Phase 5",
+                        "sqft": 2200, "bhk": 3, "model_version": model,
+                    })
+                    self.assertEqual(response.status_code, 422)
+                    self.assertIn("Gurgaon", response.json()["detail"])
+
+    def test_served_range_and_routing_agree_for_all_models(self):
+        from backend.routing import explain_and_route
+        payload = dict(city="Gurgaon", locality="DLF Phase 5", sqft=2200,
+                       bhk=3, floor=8, age_years=5)
+        for model in ("v1", "v2", "v3"):
+            with self.subTest(model=model):
+                response = self.client.post("/api/v1/valuate", json={**payload, "model_version": model})
+                self.assertEqual(response.status_code, 200)
+                data = response.json()
+                width = (data["range_high_lakhs"] - data["range_low_lakhs"]) / data["price_lakhs"]
+                self.assertEqual(data["auto_accept"], width <= .4 and data["locality_sample_count"] >= 5)
+                routed = explain_and_route(payload, bundle=api.bundles[model], model_version=model)
+                for key in ("model_version", "range", "auto_accept", "price_lakhs"):
+                    self.assertEqual(data[key], routed[key])
+                self.assertEqual(data["resolved_city"], "Gurgaon")
+                self.assertEqual(data["data_vintage"], "2023")
+
     def test_cities(self):
         response = self.client.get("/api/v1/cities")
         self.assertEqual(response.status_code, 200)

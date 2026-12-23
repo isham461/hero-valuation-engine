@@ -42,8 +42,7 @@ export default function ValuationSummary({ valuation, formData }) {
     return `₹${lakhs.toFixed(2)} L`;
   };
 
-  const ltv80 = (price * 0.80).toFixed(2);
-  const conservativeLtv = (rangeLow * 0.75).toFixed(2);
+  const supportCount = valuation.locality_sample_count ?? 0;
 
   const rangeSpan = rangeHigh - rangeLow;
   const pointOffsetPct = rangeSpan > 0 ? Math.min(100, Math.max(0, ((price - rangeLow) / rangeSpan) * 100)) : 50;
@@ -59,6 +58,10 @@ export default function ValuationSummary({ valuation, formData }) {
         </span>
       </div>
 
+      <p className="text-xs text-zinc-600">
+        {valuation.resolved_locality || formData.locality}, {valuation.resolved_city || formData.city}
+        {' · '}2023 asking-price basis. Verify current prices before making a decision.
+      </p>
       {/* 3 Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {/* Point Estimate */}
@@ -104,34 +107,34 @@ export default function ValuationSummary({ valuation, formData }) {
           </div>
         </div>
 
-        {/* Max Lending Cap (80% LTV) */}
+        {/* Local evidence used by the model */}
         <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-4">
           <div className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1 flex items-center justify-between">
-            <span>Illustrative 80% of estimate</span>
-            <span className="text-[10px] text-zinc-700 font-mono font-semibold">80% LTV</span>
+            <span>Local training evidence</span>
+            <span className="text-[10px] text-zinc-700 font-mono font-semibold">2023 data</span>
           </div>
           <div className="flex items-baseline space-x-1.5">
             <span className="text-2xl sm:text-3xl font-semibold text-zinc-900 font-mono tracking-tight">
-              ₹{ltv80}
+              {supportCount}
             </span>
-            <span className="text-xs font-mono text-zinc-500">Lakhs</span>
+            <span className="text-xs font-mono text-zinc-500">listings</span>
           </div>
           <div className="text-xs text-zinc-500 mt-0.5">
-            Not a loan offer or sanction
+            {supportCount ? 'Historical listings in this locality' : 'City fallback: no local training evidence'}
           </div>
           <div className="mt-3 pt-2.5 border-t border-zinc-200/80 flex justify-between text-xs text-zinc-600">
-            <span>Floor (75% Low):</span>
-            <span className="font-mono text-zinc-800 font-medium">₹{conservativeLtv} L</span>
+            <span>Context:</span>
+            <span className="font-mono text-zinc-800 font-medium">{supportCount ? 'Locality lookup' : 'City fallback'}</span>
           </div>
         </div>
       </div>
 
       {/* Uncertainty Bar */}
       <div className="bg-zinc-50 border border-zinc-200/80 rounded-lg p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs text-zinc-600">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-600">
           <span>Model range spread · historical asking prices</span>
           <span className="font-mono text-zinc-700 text-xs font-medium">
-            ±₹{((rangeHigh - rangeLow) / 2).toFixed(2)}L (
+            Width ₹{(rangeHigh - rangeLow).toFixed(2)}L (
             {(((rangeHigh - rangeLow) / price) * 100).toFixed(1)}%)
           </span>
         </div>

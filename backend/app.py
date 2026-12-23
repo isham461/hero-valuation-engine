@@ -158,7 +158,7 @@ class ValuationRequest(BaseModel):
     age_years: Optional[float] = Field(default=None, ge=0.0, le=120.0, description="Property age in years (0 for new/under-construction; defaults to training median)")
     lat: Optional[float] = Field(default=None, ge=8.0, le=35.0, description="Optional latitude coordinate (Indian bounds: 8.0 to 35.0)")
     lon: Optional[float] = Field(default=None, ge=68.0, le=97.0, description="Optional longitude coordinate (Indian bounds: 68.0 to 97.0)")
-    model_version: Optional[str] = Field(default="v1", description="Model version to use ('v1' for locked benchmark, 'v2' for improved 9.96% model)")
+    model_version: Optional[str] = Field(default="v1", description="Model version: v1 benchmark, v2 experimental features, v3 calibrated API-input model")
 
     @field_validator("city", "locality")
     @classmethod
@@ -211,6 +211,10 @@ class ValuationResponse(BaseModel):
     locality_sample_count: int
     location_source: str
     infrastructure_source: str
+    resolved_city: str
+    resolved_locality: str
+    data_vintage: str
+    price_basis: str
     comparables: list[ComparableListing]
 
 
